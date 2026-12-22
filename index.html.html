@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة اختبارات إتقان - 172 قسماً</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Tajawal -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <!-- PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Tajawal', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#1e293b',
+                            900: '#0f172a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .answer-mask {
+            transition: opacity 0.35s ease, transform 0.35s ease;
+        }
+        .answer-mask.revealed {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.92);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 left-4 right-4 sm:left-6 sm:right-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Custom Confirmation Modal -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 animate-fade-in">
+            <h3 id="confirm-title" class="text-xl font-extrabold text-slate-900 mb-2">تأكيد الإجراء</h3>
+            <p id="confirm-message" class="text-slate-600 mb-6 leading-relaxed"></p>
+            <div class="flex items-center justify-end gap-3">
+                <button id="confirm-cancel-btn" class="px-5 py-2.5 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">إلغاء</button>
+                <button id="confirm-ok-btn" class="px-5 py-2.5 rounded-xl font-bold text-white bg-rose-600 hover:bg-rose-700 transition">تأكيد</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row items-center justify-between py-3 gap-3">
+                <!-- Brand -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('sections')">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center shadow-md">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">منصة اختبارات إتقان</h1>
+                        <p class="text-xs text-slate-400">القدرات (كمي) • 172 قسماً + الأسئلة الغير مقسمة</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs -->
+                <nav class="flex items-center gap-1.5 sm:gap-2 bg-slate-800/80 p-1.5 rounded-2xl w-full sm:w-auto justify-center">
+                    <button id="nav-sections" onclick="switchTab('sections')" class="nav-tab flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-indigo-600 text-white shadow">
+                        <span>الأقسام (172)</span>
+                    </button>
+                    <button id="nav-mistakes" onclick="switchTab('mistakes')" class="nav-tab flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 text-slate-300 hover:text-white hover:bg-slate-700/60">
+                        <span>أسئلة الأغلاط</span>
+                        <span id="nav-mistakes-badge" class="px-2 py-0.5 text-xs rounded-full bg-rose-500 text-white font-extrabold">0</span>
+                    </button>
+                    <button id="nav-upload" onclick="switchTab('upload')" class="nav-tab flex-1 sm:flex-none px-4 py-2 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 text-slate-300 hover:text-white hover:bg-slate-700/60">
+                        <span>رفع الملفات</span>
+                        <span id="nav-upload-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- Banner if PDFs not loaded -->
+        <div id="missing-pdf-banner" class="hidden mb-6 bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="font-bold text-amber-900">يرجى رفع ملفات الـ PDF لبدء الاختبارات</h3>
+                    <p class="text-sm text-amber-800">يتم عرض الأسئلة مباشرة من صور ملفاتك الأصلية بدقة 100% دون أي تعديل أو اختراع.</p>
+                </div>
+            </div>
+            <button onclick="switchTab('upload')" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm transition shrink-0 shadow-sm">
+                الانتقال لرفع الملفات
+            </button>
+        </div>
+
+        <!-- ==================== VIEW 1: SECTIONS DASHBOARD ==================== -->
+        <section id="view-sections" class="animate-fade-in">
+            <!-- Stats Bar -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-xs font-bold text-slate-500">الأقسام المكتملة</p>
+                        <p class="text-2xl font-extrabold text-slate-900"><span id="stat-completed">0</span> <span class="text-sm font-medium text-slate-400">/ 173</span></p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex items-center gap-4 cursor-pointer hover:border-rose-200 transition" onclick="switchTab('mistakes')">
+                    <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-xs font-bold text-slate-500">أسئلة في بنك الأغلاط</p>
+                        <p class="text-2xl font-extrabold text-rose-600" id="stat-mistakes">0</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-xs font-bold text-slate-500">متوسط الدقة العام</p>
+                        <p class="text-2xl font-extrabold text-emerald-600" id="stat-accuracy">0%</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search & Filters -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 mb-6 flex flex-col lg:flex-row gap-4 items-center justify-between">
+                <div class="relative w-full lg:w-96">
+                    <input type="text" id="section-search" oninput="renderSections()" placeholder="ابحث برقم القسم أو اسمه (مثلاً: الخشب، 129، الغواص)..." class="w-full pl-4 pr-11 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-200 outline-none transition text-sm font-medium">
+                    <svg class="w-5 h-5 text-slate-400 absolute right-3.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-start lg:justify-end">
+                    <button onclick="setSectionFilter('all')" data-filter="all" class="filter-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white transition">الكل (173)</button>
+                    <button onclick="setSectionFilter('file1')" data-filter="file1" class="filter-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">الأقسام 1 - 128</button>
+                    <button onclick="setSectionFilter('file2')" data-filter="file2" class="filter-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">الأقسام 129 - 172+</button>
+                    <button onclick="setSectionFilter('completed')" data-filter="completed" class="filter-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">مكتملة</button>
+                    <button onclick="setSectionFilter('uncompleted')" data-filter="uncompleted" class="filter-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">غير مكتملة</button>
+                    <button onclick="setSectionFilter('mistakes')" data-filter="mistakes" class="filter-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">بها أغلاط</button>
+                </div>
+            </div>
+
+            <!-- Sections Grid -->
+            <div id="sections-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                <!-- Populated dynamically -->
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 2: MISTAKES BANK ==================== -->
+        <section id="view-mistakes" class="hidden animate-fade-in">
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 mb-6">
+                <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-3 mb-1">
+                            <h2 class="text-2xl font-extrabold text-slate-900">بنك أسئلة الأغلاط</h2>
+                            <span id="mistakes-total-pill" class="px-3 py-1 rounded-full bg-rose-100 text-rose-700 font-extrabold text-sm">0 سؤال</span>
+                        </div>
+                        <p class="text-slate-500 text-sm">تُجمع هنا تلقائياً كل الأسئلة التي أخطأت فيها لتراجعها وتختبر نفسك فيها حتى تتقنها.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                        <button id="start-mistakes-quiz-btn" onclick="startMistakesQuiz()" class="flex-1 md:flex-none px-6 py-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold shadow-md transition flex items-center justify-center gap-2 text-sm sm:text-base">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <span id="start-mistakes-quiz-label">ابدأ اختبار شامل لجميع الأغلاط (0 سؤال)</span>
+                        </button>
+                        <button onclick="confirmClearAllMistakes()" class="px-4 py-3.5 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 font-bold text-sm transition">
+                            مسح الكل
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mistakes Filter & Settings -->
+                <div class="mt-5 pt-5 border-t border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-3 w-full sm:w-auto">
+                        <label for="mistakes-section-filter" class="text-sm font-bold text-slate-600 shrink-0">تصفية حسب القسم:</label>
+                        <select id="mistakes-section-filter" onchange="renderMistakes()" class="w-full sm:w-64 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium outline-none focus:border-indigo-500">
+                            <option value="all">جميع الأقسام</option>
+                        </select>
+                    </div>
+                    <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                        <input type="checkbox" id="auto-remove-mastered" checked class="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500">
+                        <span class="text-sm font-bold text-slate-700">حذف السؤال تلقائياً من الأغلاط عند الإجابة عليه بشكل صحيح</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Mistakes List -->
+            <div id="mistakes-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Populated dynamically -->
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 3: PDF UPLOAD & SETTINGS ==================== -->
+        <section id="view-upload" class="hidden animate-fade-in">
+            <div class="max-w-4xl mx-auto">
+                <div class="text-center mb-8">
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2">رفع ملفات الـ PDF الخاصة بك</h2>
+                    <p class="text-slate-500 max-w-2xl mx-auto text-sm sm:text-base">
+                        تُقرأ الملفات محلياً داخل متصفحك فقط (لا تُرفع لأي خادم خارجي) لضمان الخصوصية والسرعة الفائقة وعرض صور الأسئلة الأصلية بدون أي أخطاء.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                    <!-- File 1 Card -->
+                    <div id="dropzone-1" class="bg-white rounded-2xl p-6 shadow-sm border-2 border-dashed border-slate-300 hover:border-indigo-500 transition flex flex-col items-center text-center relative">
+                        <div class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-lg font-extrabold text-slate-900 mb-1">الملف الأول: الأقسام الحمراء كاملة</h3>
+                        <p class="text-sm text-slate-500 mb-4">يغطي الأقسام من <strong>1 إلى 128</strong> (1923 صفحة)</p>
+
+                        <input type="file" id="file-input-1" accept="application/pdf" class="hidden" onchange="handlePdfUpload(1, this.files[0])">
+                        <button onclick="document.getElementById('file-input-1').click()" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow transition w-full sm:w-auto">
+                            اختيار الملف الأول (PDF)
+                        </button>
+
+                        <div id="status-file-1" class="mt-4 w-full text-sm font-bold text-slate-400">
+                            لم يتم التحميل بعد
+                        </div>
+                    </div>
+
+                    <!-- File 2 Card -->
+                    <div id="dropzone-2" class="bg-white rounded-2xl p-6 shadow-sm border-2 border-dashed border-slate-300 hover:border-indigo-500 transition flex flex-col items-center text-center relative">
+                        <div class="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-lg font-extrabold text-slate-900 mb-1">الملف الثاني: إضافات ديسمبر (الجزء الثاني)</h3>
+                        <p class="text-sm text-slate-500 mb-4">يغطي الأقسام من <strong>129 إلى 172</strong> + الغير مقسمة (567 صفحة)</p>
+
+                        <input type="file" id="file-input-2" accept="application/pdf" class="hidden" onchange="handlePdfUpload(2, this.files[0])">
+                        <button onclick="document.getElementById('file-input-2').click()" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow transition w-full sm:w-auto">
+                            اختيار الملف الثاني (PDF)
+                        </button>
+
+                        <div id="status-file-2" class="mt-4 w-full text-sm font-bold text-slate-400">
+                            لم يتم التحميل بعد
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Data Management Card -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="font-extrabold text-slate-900">إدارة بيانات التقدم والأغلاط</h3>
+                        <p class="text-sm text-slate-500">يتم حفظ جميع درجاتك وأسئلة الأغلاط تلقائياً في متصفحك.</p>
+                    </div>
+                    <button onclick="confirmResetAllProgress()" class="px-5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-sm transition shrink-0">
+                        تصفير جميع الإحصائيات
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 4: QUIZ ENGINE ==================== -->
+        <section id="view-quiz" class="hidden animate-fade-in">
+            <!-- Quiz Top Bar -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 mb-5 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <button onclick="exitQuiz()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="العودة">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                        </svg>
+                    </button>
+                    <div>
+                        <h2 id="quiz-title" class="text-lg font-extrabold text-slate-900">القسم 1: حرف W</h2>
+                        <p id="quiz-subtitle" class="text-xs font-bold text-slate-500">سؤال 1 من 11 • صفحة 6</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-bold text-sm">
+                        <span>صح:</span>
+                        <span id="quiz-correct-count">0</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 font-bold text-sm">
+                        <span>خطأ:</span>
+                        <span id="quiz-wrong-count">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden mb-4">
+                <div id="quiz-progress-bar" class="h-full bg-indigo-600 transition-all duration-300 rounded-full" style="width: 0%"></div>
+            </div>
+
+            <!-- Quick Question Navigator -->
+            <div id="question-navigator-wrapper" class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-100 mb-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                    <span class="text-xs font-extrabold text-slate-600">الانتقال السريع بين الأسئلة (اضغط على أي رقم):</span>
+                    <div class="flex flex-wrap items-center gap-3 text-[11px] font-bold text-slate-500">
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600 inline-block"></span> الحالي</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> صح</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> خطأ</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-200 inline-block"></span> لم يُحل</span>
+                    </div>
+                </div>
+                <div id="question-navigator" class="flex flex-wrap gap-1.5 sm:gap-2 max-h-28 overflow-y-auto p-1">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Active Question Area -->
+            <div id="quiz-question-container" class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden mb-6">
+                <!-- Canvas Wrapper with Answer Corner Mask -->
+                <div class="relative bg-slate-50 flex items-center justify-center p-2 sm:p-4 min-h-[300px]">
+                    <div id="canvas-loader" class="absolute inset-0 bg-white/80 flex flex-col items-center justify-center z-20 hidden">
+                        <div class="w-10 h-10 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mb-2"></div>
+                        <span class="text-sm font-bold text-slate-600">جاري عرض السؤال من الملف...</span>
+                    </div>
+
+                    <div class="relative inline-block max-w-full shadow-md rounded-xl overflow-hidden bg-white">
+                        <canvas id="pdf-canvas" class="block max-w-full h-auto"></canvas>
+                        <!-- Bottom-Left Answer Mask -->
+                        <div id="answer-mask" class="answer-mask absolute left-0 bottom-0 w-[13%] h-[15%] min-w-[64px] min-h-[48px] bg-slate-900/95 backdrop-blur-md flex flex-col items-center justify-center text-white rounded-tr-2xl border-t-2 border-r-2 border-indigo-400/50 shadow-lg z-10 select-none">
+                            <svg class="w-4 h-4 sm:w-5 sm:h-5 text-indigo-300 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path>
+                            </svg>
+                            <span class="text-[10px] sm:text-xs font-bold tracking-wide">مخفية</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Controls & Choices -->
+                <div class="p-5 sm:p-6 border-t border-slate-100">
+                    <!-- Choice Buttons -->
+                    <div id="choices-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+                        <button onclick="selectAnswer('أ')" data-choice="أ" class="choice-btn py-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-indigo-500 hover:bg-indigo-50 text-slate-800 font-extrabold text-2xl transition shadow-sm active:scale-95">أ</button>
+                        <button onclick="selectAnswer('ب')" data-choice="ب" class="choice-btn py-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-indigo-500 hover:bg-indigo-50 text-slate-800 font-extrabold text-2xl transition shadow-sm active:scale-95">ب</button>
+                        <button onclick="selectAnswer('ج')" data-choice="ج" class="choice-btn py-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-indigo-500 hover:bg-indigo-50 text-slate-800 font-extrabold text-2xl transition shadow-sm active:scale-95">ج</button>
+                        <button onclick="selectAnswer('د')" data-choice="د" class="choice-btn py-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-indigo-500 hover:bg-indigo-50 text-slate-800 font-extrabold text-2xl transition shadow-sm active:scale-95">د</button>
+                    </div>
+
+                    <!-- Auto-Graded Feedback Box -->
+                    <div id="feedback-box" class="hidden rounded-2xl p-4 mb-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <span id="feedback-icon" class="text-2xl"></span>
+                            <div>
+                                <p id="feedback-title" class="font-extrabold text-base"></p>
+                                <p id="feedback-desc" class="text-xs sm:text-sm opacity-90"></p>
+                            </div>
+                        </div>
+                        <button onclick="toggleManualOverride()" class="px-3.5 py-2 rounded-xl bg-white/80 hover:bg-white text-slate-700 text-xs font-bold border border-slate-200 shadow-sm transition shrink-0">
+                            تصحيح النتيجة؟
+                        </button>
+                    </div>
+
+                    <!-- Manual Verification Box (when PDF page is scanned without text layer) -->
+                    <div id="manual-verify-box" class="hidden rounded-2xl p-4 mb-4 bg-slate-50 border border-slate-200">
+                        <p class="text-sm font-bold text-slate-700 mb-3 text-center">
+                            تم كشف الإجابة الرسمية في الزاوية اليسرى بالأسفل — قارن اختيارك (<span id="manual-user-choice" class="text-indigo-600 font-extrabold"></span>) وحدد النتيجة بدقة:
+                        </p>
+                        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                            <button onclick="recordManualGrade(true)" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow transition">
+                                إجابتي صحيحة ✅
+                            </button>
+                            <button onclick="recordManualGrade(false)" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold shadow transition">
+                                إجابتي خاطئة ❌ (أضف للأغلاط)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Navigation Controls -->
+                    <div class="flex items-center justify-between pt-2">
+                        <button id="prev-q-btn" onclick="prevQuestion()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 font-bold text-sm transition">
+                            السابق
+                        </button>
+                        <button id="reveal-only-btn" onclick="revealMaskOnly()" class="px-4 py-2 rounded-xl text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 font-bold text-xs sm:text-sm transition">
+                            كشف الإجابة فقط
+                        </button>
+                        <button id="next-q-btn" onclick="nextQuestion()" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow transition">
+                            السؤال التالي
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Summary Card -->
+            <div id="quiz-summary-container" class="hidden bg-white rounded-3xl shadow-md border border-slate-100 p-6 sm:p-10 max-w-2xl mx-auto text-center animate-fade-in">
+                <div class="w-20 h-20 rounded-3xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"></path>
+                    </svg>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-1">انتهى الاختبار!</h2>
+                <p id="summary-section-name" class="text-slate-500 font-medium mb-6"></p>
+
+                <div class="grid grid-cols-3 gap-3 mb-8">
+                    <div class="bg-slate-50 rounded-2xl p-4">
+                        <p class="text-xs font-bold text-slate-500 mb-1">النسبة</p>
+                        <p id="summary-percent" class="text-2xl sm:text-3xl font-extrabold text-indigo-600">0%</p>
+                    </div>
+                    <div class="bg-emerald-50 rounded-2xl p-4">
+                        <p class="text-xs font-bold text-emerald-700 mb-1">إجابات صحيحة</p>
+                        <p id="summary-correct" class="text-2xl sm:text-3xl font-extrabold text-emerald-600">0</p>
+                    </div>
+                    <div class="bg-rose-50 rounded-2xl p-4">
+                        <p class="text-xs font-bold text-rose-700 mb-1">أغلاط مسجلة</p>
+                        <p id="summary-wrong" class="text-2xl sm:text-3xl font-extrabold text-rose-600">0</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <button id="summary-review-mistakes-btn" onclick="reviewCurrentSessionMistakes()" class="hidden w-full sm:w-auto px-6 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold shadow transition">
+                        مراجعة أغلاط هذا القسم
+                    </button>
+                    <button onclick="restartCurrentQuiz()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold transition">
+                        إعادة الاختبار
+                    </button>
+                    <button onclick="exitQuiz()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold transition">
+                        العودة للأقسام
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-400 mt-auto">
+        منصة اختبارات إتقان التفاعلية • تعمل محلياً بالكامل للحفاظ على خصوصية ملفاتك ودقة الأسئلة
+    </footer>
+
+    <script>
+        // ==================== PDF.JS CONFIGURATION ====================
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // ==================== COMPLETE 173 SECTIONS CATALOG ====================
+        // Note: First page (startPage) is the cover page of each section; questions run from startPage + 1 to endPage.
+        const SECTIONS = [
+            // File 1: Sections 1 - 128
+            { id: 1, name: 'حرف W', fileId: 1, startPage: 5, endPage: 16 },
+            { id: 2, name: 'الخريجين', fileId: 1, startPage: 17, endPage: 28 },
+            { id: 3, name: 'المجالات', fileId: 1, startPage: 29, endPage: 40 },
+            { id: 4, name: 'القوارير', fileId: 1, startPage: 41, endPage: 52 },
+            { id: 5, name: 'الثلاجة', fileId: 1, startPage: 53, endPage: 64 },
+            { id: 6, name: 'الساق والورقة', fileId: 1, startPage: 65, endPage: 76 },
+            { id: 7, name: 'استهلاك البنزين', fileId: 1, startPage: 77, endPage: 88 },
+            { id: 8, name: 'الفئات العمرية', fileId: 1, startPage: 89, endPage: 100 },
+            { id: 9, name: 'المدخنين', fileId: 1, startPage: 101, endPage: 112 },
+            { id: 10, name: 'عسير', fileId: 1, startPage: 113, endPage: 124 },
+            { id: 11, name: 'الجالون', fileId: 1, startPage: 125, endPage: 136 },
+            { id: 12, name: 'السجادة الدائرية', fileId: 1, startPage: 137, endPage: 148 },
+            { id: 13, name: 'سلمى', fileId: 1, startPage: 149, endPage: 160 },
+            { id: 14, name: 'الانسياب', fileId: 1, startPage: 161, endPage: 172 },
+            { id: 15, name: 'الحوادث', fileId: 1, startPage: 173, endPage: 184 },
+            { id: 16, name: 'اليمن', fileId: 1, startPage: 185, endPage: 196 },
+            { id: 17, name: 'مصروفات سلطان', fileId: 1, startPage: 197, endPage: 208 },
+            { id: 18, name: 'الطابعة', fileId: 1, startPage: 209, endPage: 220 },
+            { id: 19, name: 'المسجد', fileId: 1, startPage: 221, endPage: 232 },
+            { id: 20, name: 'وزن البصل', fileId: 1, startPage: 233, endPage: 244 },
+            { id: 21, name: 'رحلة المعلمين', fileId: 1, startPage: 245, endPage: 256 },
+            { id: 22, name: 'البوصة', fileId: 1, startPage: 257, endPage: 268 },
+            { id: 23, name: 'الاستثمار', fileId: 1, startPage: 269, endPage: 280 },
+            { id: 24, name: 'سرعة الرياح', fileId: 1, startPage: 281, endPage: 292 },
+            { id: 25, name: 'سعاد', fileId: 1, startPage: 293, endPage: 304 },
+            { id: 26, name: 'بدلالة ص', fileId: 1, startPage: 305, endPage: 316 },
+            { id: 27, name: 'التلفاز', fileId: 1, startPage: 317, endPage: 328 },
+            { id: 28, name: 'دول المغرب العربي', fileId: 1, startPage: 329, endPage: 340 },
+            { id: 29, name: 'الصناديق', fileId: 1, startPage: 341, endPage: 352 },
+            { id: 30, name: 'مقياس الرسم وهند', fileId: 1, startPage: 353, endPage: 364 },
+            { id: 31, name: 'المدرب', fileId: 1, startPage: 365, endPage: 376 },
+            { id: 32, name: 'الإبل', fileId: 1, startPage: 377, endPage: 388 },
+            { id: 33, name: 'النجار', fileId: 1, startPage: 389, endPage: 400 },
+            { id: 34, name: 'طلاب التقنية', fileId: 1, startPage: 401, endPage: 412 },
+            { id: 35, name: 'القوارب', fileId: 1, startPage: 413, endPage: 424 },
+            { id: 36, name: 'القروض الاستهلاكية', fileId: 1, startPage: 425, endPage: 436 },
+            { id: 37, name: 'الحاصلين على جيد جداً', fileId: 1, startPage: 437, endPage: 448 },
+            { id: 38, name: 'الأسلحة', fileId: 1, startPage: 449, endPage: 460 },
+            { id: 39, name: 'الأسد', fileId: 1, startPage: 461, endPage: 472 },
+            { id: 40, name: 'مصانع الإمارات', fileId: 1, startPage: 473, endPage: 484 },
+            { id: 41, name: 'الزيتون', fileId: 1, startPage: 485, endPage: 496 },
+            { id: 42, name: 'العباية', fileId: 1, startPage: 497, endPage: 508 },
+            { id: 43, name: 'المنزل إلى المصنع', fileId: 1, startPage: 509, endPage: 520 },
+            { id: 44, name: 'الدينار', fileId: 1, startPage: 521, endPage: 532 },
+            { id: 45, name: 'كتاب الرياضيات', fileId: 1, startPage: 533, endPage: 544 },
+            { id: 46, name: 'معلم الرياضيات الظالم', fileId: 1, startPage: 545, endPage: 556 },
+            { id: 47, name: 'الوقود', fileId: 1, startPage: 557, endPage: 568 },
+            { id: 48, name: 'إدارة الأعمال', fileId: 1, startPage: 569, endPage: 580 },
+            { id: 49, name: 'الالتقاء', fileId: 1, startPage: 581, endPage: 592 },
+            { id: 50, name: 'السمك', fileId: 1, startPage: 593, endPage: 604 },
+            { id: 51, name: 'الأقسام', fileId: 1, startPage: 605, endPage: 616 },
+            { id: 52, name: 'الشرقية', fileId: 1, startPage: 617, endPage: 628 },
+            { id: 53, name: 'كورونا', fileId: 1, startPage: 629, endPage: 640 },
+            { id: 54, name: 'المقالة', fileId: 1, startPage: 641, endPage: 652 },
+            { id: 55, name: 'التمر', fileId: 1, startPage: 653, endPage: 664 },
+            { id: 56, name: 'المصروفات والرواتب', fileId: 1, startPage: 665, endPage: 676 },
+            { id: 57, name: 'الدانتيل', fileId: 1, startPage: 677, endPage: 688 },
+            { id: 58, name: 'الأطفال الذكور', fileId: 1, startPage: 689, endPage: 700 },
+            { id: 59, name: 'المستشفيات', fileId: 1, startPage: 701, endPage: 712 },
+            { id: 60, name: 'زوار الحديقة', fileId: 1, startPage: 713, endPage: 724 },
+            { id: 61, name: 'تقفيلة الرياضيات', fileId: 1, startPage: 725, endPage: 736 },
+            { id: 62, name: 'خالد', fileId: 1, startPage: 737, endPage: 748 },
+            { id: 63, name: 'التخصصات', fileId: 1, startPage: 749, endPage: 760 },
+            { id: 64, name: 'الطريق', fileId: 1, startPage: 761, endPage: 772 },
+            { id: 65, name: 'العد القفزي', fileId: 1, startPage: 773, endPage: 784 },
+            { id: 66, name: 'الخبز', fileId: 1, startPage: 785, endPage: 796 },
+            { id: 67, name: 'السهم', fileId: 1, startPage: 797, endPage: 808 },
+            { id: 68, name: 'الصادرات والواردات', fileId: 1, startPage: 809, endPage: 820 },
+            { id: 69, name: 'مدة سعد', fileId: 1, startPage: 821, endPage: 832 },
+            { id: 70, name: 'سرعة السيارة', fileId: 1, startPage: 833, endPage: 844 },
+            { id: 71, name: 'القمح', fileId: 1, startPage: 845, endPage: 856 },
+            { id: 72, name: 'رسائل مروان', fileId: 1, startPage: 857, endPage: 868 },
+            { id: 73, name: 'القطاعات', fileId: 1, startPage: 869, endPage: 880 },
+            { id: 74, name: 'تطعيمات كورونا', fileId: 1, startPage: 881, endPage: 892 },
+            { id: 75, name: 'فصائل الدم', fileId: 1, startPage: 893, endPage: 904 },
+            { id: 76, name: 'مصاريف أحمد', fileId: 1, startPage: 905, endPage: 916 },
+            { id: 77, name: 'درجات خالد', fileId: 1, startPage: 917, endPage: 928 },
+            { id: 78, name: 'المزارع', fileId: 1, startPage: 929, endPage: 940 },
+            { id: 79, name: 'ركض الثلاثاء', fileId: 1, startPage: 941, endPage: 952 },
+            { id: 80, name: 'الهللة', fileId: 1, startPage: 953, endPage: 964 },
+            { id: 81, name: 'التمارين', fileId: 1, startPage: 965, endPage: 976 },
+            { id: 82, name: 'الكيمياء', fileId: 1, startPage: 977, endPage: 988 },
+            { id: 83, name: 'النبتة', fileId: 1, startPage: 989, endPage: 1000 },
+            { id: 84, name: 'الأغنام', fileId: 1, startPage: 1001, endPage: 1012 },
+            { id: 85, name: 'المكالمات', fileId: 1, startPage: 1013, endPage: 1024 },
+            { id: 86, name: 'الدجاج', fileId: 1, startPage: 1025, endPage: 1036 },
+            { id: 87, name: 'المكيف', fileId: 1, startPage: 1037, endPage: 1048 },
+            { id: 88, name: 'قدرة التوصيل', fileId: 1, startPage: 1049, endPage: 1060 },
+            { id: 89, name: 'التين', fileId: 1, startPage: 1061, endPage: 1072 },
+            { id: 90, name: 'الكيوي', fileId: 1, startPage: 1073, endPage: 1084 },
+            { id: 91, name: 'فلسطين', fileId: 1, startPage: 1085, endPage: 1096 },
+            { id: 92, name: 'الأشجار', fileId: 1, startPage: 1097, endPage: 1108 },
+            { id: 93, name: 'السياح', fileId: 1, startPage: 1109, endPage: 1120 },
+            { id: 94, name: 'التقديرات الدراسية', fileId: 1, startPage: 1121, endPage: 1132 },
+            { id: 95, name: 'مستحضرات التجميل', fileId: 1, startPage: 1133, endPage: 1144 },
+            { id: 96, name: 'ساعة الحائط', fileId: 1, startPage: 1145, endPage: 1156 },
+            { id: 97, name: 'الروبوت', fileId: 1, startPage: 1157, endPage: 1168 },
+            { id: 98, name: 'الميداليات', fileId: 1, startPage: 1169, endPage: 1180 },
+            { id: 99, name: 'مئذنة المسجد', fileId: 1, startPage: 1181, endPage: 1192 },
+            { id: 100, name: 'الملاهي', fileId: 1, startPage: 1193, endPage: 1204 },
+            { id: 101, name: 'درجة الخبرة', fileId: 1, startPage: 1205, endPage: 1216 },
+            { id: 102, name: 'الموزونة', fileId: 1, startPage: 1217, endPage: 1228 },
+            { id: 103, name: 'مبلغ مصعب', fileId: 1, startPage: 1229, endPage: 1240 },
+            { id: 104, name: 'الكتب التاريخية', fileId: 1, startPage: 1241, endPage: 1252 },
+            { id: 105, name: 'طبق التفاح', fileId: 1, startPage: 1253, endPage: 1264 },
+            { id: 106, name: 'هواوي', fileId: 1, startPage: 1265, endPage: 1276 },
+            { id: 107, name: 'فيزياء خالد', fileId: 1, startPage: 1277, endPage: 1288 },
+            { id: 108, name: 'مدن كورونا', fileId: 1, startPage: 1289, endPage: 1300 },
+            { id: 109, name: 'ساعات رياضة أسماء', fileId: 1, startPage: 1301, endPage: 1312 },
+            { id: 110, name: 'الكتب الشعرية', fileId: 1, startPage: 1313, endPage: 1324 },
+            { id: 111, name: 'صفوف كورونا', fileId: 1, startPage: 1325, endPage: 1336 },
+            { id: 112, name: 'شطائر اللحم', fileId: 1, startPage: 1337, endPage: 1348 },
+            { id: 113, name: 'النجمة', fileId: 1, startPage: 1349, endPage: 1360 },
+            { id: 114, name: 'كعكة هند', fileId: 1, startPage: 1361, endPage: 1372 },
+            { id: 115, name: 'الشاورما', fileId: 1, startPage: 1373, endPage: 1384 },
+            { id: 116, name: 'الفنادق', fileId: 1, startPage: 1385, endPage: 1396 },
+            { id: 117, name: 'فطور النساء', fileId: 1, startPage: 1397, endPage: 1408 },
+            { id: 118, name: 'المواد المفضلة', fileId: 1, startPage: 1409, endPage: 1420 },
+            { id: 119, name: 'عائلات فهد', fileId: 1, startPage: 1421, endPage: 1432 },
+            { id: 120, name: 'الشعب', fileId: 1, startPage: 1433, endPage: 1444 },
+            { id: 121, name: 'الشعب 2', fileId: 1, startPage: 1445, endPage: 1456 },
+            { id: 122, name: 'أسيل والهدايا', fileId: 1, startPage: 1457, endPage: 1468 },
+            { id: 123, name: 'البلاط', fileId: 1, startPage: 1469, endPage: 1480 },
+            { id: 124, name: 'رياضة مهند', fileId: 1, startPage: 1481, endPage: 1492 },
+            { id: 125, name: 'المخبوزات والحلويات', fileId: 1, startPage: 1493, endPage: 1504 },
+            { id: 126, name: 'راشد ورائد', fileId: 1, startPage: 1505, endPage: 1516 },
+            { id: 127, name: 'المراجعين', fileId: 1, startPage: 1517, endPage: 1528 },
+            { id: 128, name: 'أعمار السكان', fileId: 1, startPage: 1529, endPage: 1540 },
+
+            // File 2: Sections 129 - 172 + Uncategorized
+            { id: 129, name: 'الخشب', fileId: 2, startPage: 3, endPage: 13 },
+            { id: 130, name: 'الغواص', fileId: 2, startPage: 14, endPage: 23 },
+            { id: 131, name: 'السرطانات البحرية', fileId: 2, startPage: 24, endPage: 32 },
+            { id: 132, name: 'الدين', fileId: 2, startPage: 33, endPage: 44 },
+            { id: 133, name: 'الوزير', fileId: 2, startPage: 45, endPage: 50 },
+            { id: 134, name: 'وزن العطر', fileId: 2, startPage: 51, endPage: 58 },
+            { id: 135, name: 'كتب أحمد', fileId: 2, startPage: 59, endPage: 69 },
+            { id: 136, name: 'الحجاج', fileId: 2, startPage: 70, endPage: 77 },
+            { id: 137, name: 'المصلين', fileId: 2, startPage: 78, endPage: 88 },
+            { id: 138, name: 'الفصول', fileId: 2, startPage: 89, endPage: 97 },
+            { id: 139, name: 'COVID', fileId: 2, startPage: 98, endPage: 109 },
+            { id: 140, name: 'الثواني', fileId: 2, startPage: 110, endPage: 120 },
+            { id: 141, name: 'المدينة والجوف', fileId: 2, startPage: 121, endPage: 128 },
+            { id: 142, name: 'الشامبو', fileId: 2, startPage: 129, endPage: 138 },
+            { id: 143, name: 'نقل الطلاب', fileId: 2, startPage: 139, endPage: 143 },
+            { id: 144, name: 'الهليوكوبتر', fileId: 2, startPage: 144, endPage: 151 },
+            { id: 145, name: 'الفوسفات', fileId: 2, startPage: 152, endPage: 155 },
+            { id: 146, name: 'سعد وفهد', fileId: 2, startPage: 156, endPage: 166 },
+            { id: 147, name: 'الشريط', fileId: 2, startPage: 167, endPage: 174 },
+            { id: 148, name: 'سعر الدولار', fileId: 2, startPage: 175, endPage: 181 },
+            { id: 149, name: 'القفزات', fileId: 2, startPage: 182, endPage: 191 },
+            { id: 150, name: 'القطاعات الخاصة', fileId: 2, startPage: 192, endPage: 195 },
+            { id: 151, name: 'النفط', fileId: 2, startPage: 196, endPage: 207 },
+            { id: 152, name: 'الشماغ', fileId: 2, startPage: 208, endPage: 219 },
+            { id: 153, name: 'الصاد', fileId: 2, startPage: 220, endPage: 225 },
+            { id: 154, name: 'الوجبة', fileId: 2, startPage: 226, endPage: 230 },
+            { id: 155, name: 'الاحترازية', fileId: 2, startPage: 231, endPage: 242 },
+            { id: 156, name: 'المبالغ', fileId: 2, startPage: 243, endPage: 253 },
+            { id: 157, name: 'معلمة الحلوى', fileId: 2, startPage: 254, endPage: 261 },
+            { id: 158, name: 'القرنية', fileId: 2, startPage: 262, endPage: 273 },
+            { id: 159, name: 'اليابسة', fileId: 2, startPage: 274, endPage: 282 },
+            { id: 160, name: 'المضاعفات', fileId: 2, startPage: 283, endPage: 286 },
+            { id: 161, name: 'ماجد', fileId: 2, startPage: 287, endPage: 293 },
+            { id: 162, name: 'كعكة الليمون', fileId: 2, startPage: 294, endPage: 297 },
+            { id: 163, name: 'الإناث والذكور', fileId: 2, startPage: 298, endPage: 300 },
+            { id: 164, name: 'كرة القدم', fileId: 2, startPage: 301, endPage: 305 },
+            { id: 165, name: 'الريال اليمني', fileId: 2, startPage: 306, endPage: 315 },
+            { id: 166, name: 'الجزائر', fileId: 2, startPage: 316, endPage: 326 },
+            { id: 167, name: 'ترتيب الفصول', fileId: 2, startPage: 327, endPage: 334 },
+            { id: 168, name: 'المهندسين', fileId: 2, startPage: 335, endPage: 341 },
+            { id: 169, name: 'الطباخ', fileId: 2, startPage: 342, endPage: 349 },
+            { id: 170, name: 'الشوكولاتة', fileId: 2, startPage: 350, endPage: 359 },
+            { id: 171, name: 'المباريات', fileId: 2, startPage: 360, endPage: 368 },
+            { id: 172, name: 'الغبار', fileId: 2, startPage: 369, endPage: 375 },
+            { id: 173, name: 'الأسئلة الغير مقسمة', fileId: 2, startPage: 375, endPage: 567 }
+        ];
+
+        // ==================== APPLICATION STATE ====================
+        const pdfDocs = { 1: null, 2: null };
+        let currentTab = 'sections';
+        let sectionFilter = 'all';
+
+        // Persisted state
+        let mistakesBank = {}; // key: `${fileId}_${pageNum}`
+        let sectionProgress = {}; // key: sectionId
+
+        // Active Quiz State
+        let quizState = {
+            mode: 'section', // 'section' or 'mistakes'
+            section: null,
+            questions: [], // array of { fileId, sectionId, sectionName, pageNum }
+            currentIndex: 0,
+            answers: {}, // index -> { choice, detectedAnswer, isCorrect (bool|null) }
+            sessionMistakes: []
+        };
+
+        let renderTask = null;
+
+        // ==================== INITIALIZATION ====================
+        function init() {
+            loadPersistedData();
+            setupDragAndDrop(1);
+            setupDragAndDrop(2);
+            updateUIStats();
+            renderSections();
+            renderMistakes();
+            updateUploadStatusIndicators();
+
+            // If no PDFs loaded, show banner
+            checkMissingPdfBanner();
+        }
+
+        function loadPersistedData() {
+            try {
+                const m = localStorage.getItem('itqan_mistakes_v1');
+                if (m) mistakesBank = JSON.parse(m);
+                const p = localStorage.getItem('itqan_progress_v1');
+                if (p) sectionProgress = JSON.parse(p);
+            } catch (e) {
+                console.error('Error loading localStorage:', e);
+            }
+        }
+
+        function savePersistedData() {
+            try {
+                localStorage.setItem('itqan_mistakes_v1', JSON.stringify(mistakesBank));
+                localStorage.setItem('itqan_progress_v1', JSON.stringify(sectionProgress));
+            } catch (e) {
+                console.error('Error saving localStorage:', e);
+            }
+            updateUIStats();
+        }
+
+        // ==================== TOAST & MODAL UTILITIES ====================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                warning: 'bg-amber-500 text-white',
+                info: 'bg-slate-900 text-white'
+            };
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg font-bold text-sm flex items-center justify-between gap-3 pointer-events-auto animate-fade-in`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        let confirmCallback = null;
+        function showConfirm(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        document.getElementById('confirm-cancel-btn').onclick = () => {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        };
+
+        document.getElementById('confirm-ok-btn').onclick = () => {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            if (confirmCallback) confirmCallback();
+            confirmCallback = null;
+        };
+
+        // ==================== NAVIGATION ====================
+        function switchTab(tab) {
+            currentTab = tab;
+            ['sections', 'mistakes', 'upload', 'quiz'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.add('hidden');
+            });
+            document.getElementById(`view-${tab}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white', 'shadow');
+                btn.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-slate-700/60');
+            });
+            const activeBtn = document.getElementById(`nav-${tab}`);
+            if (activeBtn) {
+                activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow');
+                activeBtn.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-slate-700/60');
+            }
+
+            if (tab === 'sections') renderSections();
+            if (tab === 'mistakes') renderMistakes();
+            checkMissingPdfBanner();
+        }
+
+        function checkMissingPdfBanner() {
+            const banner = document.getElementById('missing-pdf-banner');
+            if (currentTab === 'sections' && !pdfDocs[1] && !pdfDocs[2]) {
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        // ==================== PDF UPLOAD ENGINE ====================
+        function setupDragAndDrop(fileId) {
+            const zone = document.getElementById(`dropzone-${fileId}`);
+            ['dragenter', 'dragover'].forEach(evt => {
+                zone.addEventListener(evt, e => {
+                    e.preventDefault();
+                    zone.classList.add('border-indigo-500', 'bg-indigo-50/40');
+                });
+            });
+            ['dragleave', 'drop'].forEach(evt => {
+                zone.addEventListener(evt, e => {
+                    e.preventDefault();
+                    zone.classList.remove('border-indigo-500', 'bg-indigo-50/40');
+                });
+            });
+            zone.addEventListener('drop', e => {
+                const file = e.dataTransfer.files[0];
+                if (file && file.type === 'application/pdf') {
+                    handlePdfUpload(fileId, file);
+                } else {
+                    showToast('يرجى اختيار ملف بصيغة PDF فقط', 'error');
+                }
+            });
+        }
+
+        async function handlePdfUpload(fileId, file) {
+            if (!file) return;
+            const statusEl = document.getElementById(`status-file-${fileId}`);
+            statusEl.innerHTML = `<span class="text-indigo-600">جاري قراءة الملف... يرجى الانتظار</span>`;
+
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+                const pdf = await loadingTask.promise;
+                pdfDocs[fileId] = pdf;
+
+                statusEl.innerHTML = `
+                    <div class="p-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center gap-2">
+                        <span>✅ تم تحميل ${pdf.numPages} صفحة بنجاح</span>
+                    </div>
+                `;
+                showToast(`تم تحميل الملف ${fileId === 1 ? 'الأول' : 'الثاني'} (${pdf.numPages} صفحة) بنجاح!`, 'success');
+                updateUploadStatusIndicators();
+                renderSections();
+                checkMissingPdfBanner();
+            } catch (err) {
+                console.error('PDF load error:', err);
+                statusEl.innerHTML = `<span class="text-rose-600">❌ حدث خطأ أثناء قراءة الملف. تأكد أنه ملف PDF سليم.</span>`;
+                showToast('فشل تحميل ملف الـ PDF', 'error');
+            }
+        }
+
+        function updateUploadStatusIndicators() {
+            const dot = document.getElementById('nav-upload-dot');
+            if (pdfDocs[1] && pdfDocs[2]) {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+            } else if (pdfDocs[1] || pdfDocs[2]) {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-blue-400';
+            } else {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+            }
+        }
+
+        // ==================== DASHBOARD & STATS ====================
+        function updateUIStats() {
+            const mistakesCount = Object.keys(mistakesBank).length;
+            document.getElementById('nav-mistakes-badge').textContent = mistakesCount;
+            document.getElementById('stat-mistakes').textContent = mistakesCount;
+
+            const progressValues = Object.values(sectionProgress);
+            const completedCount = progressValues.filter(p => p.completed).length;
+            document.getElementById('stat-completed').textContent = completedCount;
+
+            let totalCorrect = 0;
+            let totalQs = 0;
+            progressValues.forEach(p => {
+                if (p.totalQuestions > 0) {
+                    totalCorrect += p.bestScore;
+                    totalQs += p.totalQuestions;
+                }
+            });
+            const accuracy = totalQs > 0 ? Math.round((totalCorrect / totalQs) * 100) : 0;
+            document.getElementById('stat-accuracy').textContent = `${accuracy}%`;
+        }
+
+        function setSectionFilter(filter) {
+            sectionFilter = filter;
+            document.querySelectorAll('.filter-pill').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.className = 'filter-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white transition';
+                } else {
+                    btn.className = 'filter-pill px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+                }
+            });
+            renderSections();
+        }
+
+        function getSectionMistakeCount(sectionId) {
+            return Object.values(mistakesBank).filter(m => m.sectionId === sectionId).length;
+        }
+
+        function renderSections() {
+            const grid = document.getElementById('sections-grid');
+            const query = (document.getElementById('section-search').value || '').trim().toLowerCase();
+
+            const filtered = SECTIONS.filter(sec => {
+                if (sectionFilter === 'file1' && sec.fileId !== 1) return false;
+                if (sectionFilter === 'file2' && sec.fileId !== 2) return false;
+                if (sectionFilter === 'mistakes' && getSectionMistakeCount(sec.id) === 0) return false;
+                if (sectionFilter === 'completed' && !sectionProgress[sec.id]?.completed) return false;
+                if (sectionFilter === 'uncompleted' && sectionProgress[sec.id]?.completed) return false;
+
+                if (query) {
+                    const matchName = sec.name.toLowerCase().includes(query);
+                    const matchId = String(sec.id).includes(query);
+                    return matchName || matchId;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl p-10 text-center border border-slate-100">
+                        <p class="text-slate-500 font-bold">لا توجد أقسام مطابقة للبحث أو التصفية الحالية.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(sec => {
+                const qCount = sec.endPage - sec.startPage;
+                const prog = sectionProgress[sec.id];
+                const mCount = getSectionMistakeCount(sec.id);
+                const isLoaded = !!pdfDocs[sec.fileId];
+
+                let statusBadge = `<span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-500">جديد</span>`;
+                if (prog?.completed) {
+                    const pct = Math.round((prog.bestScore / prog.totalQuestions) * 100);
+                    statusBadge = `<span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-100 text-emerald-700">مكتمل ${pct}%</span>`;
+                }
+
+                return `
+                    <div onclick="startSectionQuiz(${sec.id})" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 hover:border-indigo-300 hover:shadow-md transition cursor-pointer flex flex-col justify-between group">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-2.5">
+                                <span class="w-9 h-9 rounded-xl ${sec.fileId === 1 ? 'bg-indigo-50 text-indigo-700' : 'bg-blue-50 text-blue-700'} font-extrabold text-sm flex items-center justify-center shrink-0">
+                                    ${sec.id <= 172 ? sec.id : '★'}
+                                </span>
+                                <div class="flex items-center gap-1.5">
+                                    ${mCount > 0 ? `<span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-rose-100 text-rose-700">${mCount} غلط</span>` : ''}
+                                    ${statusBadge}
+                                </div>
+                            </div>
+                            <h3 class="font-extrabold text-slate-900 text-base group-hover:text-indigo-600 transition mb-1">${sec.name}</h3>
+                            <p class="text-xs text-slate-400 font-medium">${qCount} سؤال • الملف ${sec.fileId === 1 ? 'الأول' : 'الثاني'}</p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-50 flex items-center justify-between text-xs font-bold">
+                            <span class="${isLoaded ? 'text-emerald-600' : 'text-amber-500'}">
+                                ${isLoaded ? '● جاهز للاختبار' : '○ يتطلب رفع الملف ' + sec.fileId}
+                            </span>
+                            <span class="text-indigo-600 group-hover:translate-x-[-3px] transition">ابدأ ←</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== MISTAKES BANK VIEW ====================
+        function renderMistakes() {
+            const listEl = document.getElementById('mistakes-list');
+            const filterSelect = document.getElementById('mistakes-section-filter');
+            const allMistakes = Object.values(mistakesBank);
+
+            document.getElementById('mistakes-total-pill').textContent = `${allMistakes.length} سؤال`;
+            document.getElementById('start-mistakes-quiz-btn').disabled = allMistakes.length === 0;
+
+            // Populate section filter dropdown
+            const currentVal = filterSelect.value;
+            const uniqueSections = {};
+            allMistakes.forEach(m => {
+                uniqueSections[m.sectionId] = m.sectionName;
+            });
+            filterSelect.innerHTML = `<option value="all">جميع الأقسام (${allMistakes.length})</option>` +
+                Object.entries(uniqueSections).map(([id, name]) => `<option value="${id}">قسم ${id}: ${name}</option>`).join('');
+            if (uniqueSections[currentVal] || currentVal === 'all') {
+                filterSelect.value = currentVal;
+            }
+
+            const selectedSec = filterSelect.value;
+            const filtered = allMistakes
+                .filter(m => selectedSec === 'all' || String(m.sectionId) === String(selectedSec))
+                .sort((a, b) => b.wrongCount - a.wrongCount);
+
+            const startBtnLabel = document.getElementById('start-mistakes-quiz-label');
+            if (startBtnLabel) {
+                startBtnLabel.textContent = selectedSec === 'all'
+                    ? `ابدأ اختبار شامل لجميع الأغلاط (${filtered.length} سؤال)`
+                    : `ابدأ اختبار أغلاط هذا القسم (${filtered.length} سؤال)`;
+            }
+            document.getElementById('start-mistakes-quiz-btn').disabled = filtered.length === 0;
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl p-12 text-center border border-slate-100">
+                        <div class="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-500 flex items-center justify-center mx-auto mb-3">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-lg font-extrabold text-slate-900 mb-1">لا توجد أغلاط مسجلة!</h3>
+                        <p class="text-sm text-slate-500">أداء رائع! أي سؤال تخطئ فيه أثناء الاختبارات سيُضاف هنا تلقائياً لمراجعته.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map((m, idx) => `
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex items-center justify-between gap-3">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                            <span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 font-bold text-xs">قسم ${m.sectionId}: ${m.sectionName}</span>
+                            <span class="px-2.5 py-0.5 rounded-lg bg-rose-50 text-rose-700 font-bold text-xs">أخطأت ${m.wrongCount} مرة</span>
+                        </div>
+                        <p class="text-sm font-bold text-slate-700">سؤال #${idx + 1} • صفحة ${m.pageNum} <span class="text-slate-400 font-normal">(الملف ${m.fileId === 1 ? 'الأول' : 'الثاني'})</span></p>
+                    </div>
+                    <button onclick="removeMistake('${m.id}')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-500 font-bold text-xs transition shrink-0" title="حذف من بنك الأغلاط">
+                        حذف
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function removeMistake(id) {
+            delete mistakesBank[id];
+            savePersistedData();
+            renderMistakes();
+            showToast('تم حذف السؤال من بنك الأغلاط', 'info');
+        }
+
+        function confirmClearAllMistakes() {
+            if (Object.keys(mistakesBank).length === 0) return;
+            showConfirm(
+                'مسح جميع أسئلة الأغلاط',
+                'هل أنت متأكد من رغبتك في حذف جميع الأسئلة المسجلة في بنك الأغلاط؟ لا يمكن التراجع عن هذا الإجراء.',
+                () => {
+                    mistakesBank = {};
+                    savePersistedData();
+                    renderMistakes();
+                    showToast('تم مسح بنك الأغلاط بالكامل', 'info');
+                }
+            );
+        }
+
+        function confirmResetAllProgress() {
+            showConfirm(
+                'تصفير جميع الإحصائيات',
+                'سيتم مسح جميع درجات الأقسام وبنك الأغلاط بالكامل. هل تريد المتابعة؟',
+                () => {
+                    mistakesBank = {};
+                    sectionProgress = {};
+                    savePersistedData();
+                    renderSections();
+                    renderMistakes();
+                    showToast('تم تصفير جميع البيانات بنجاح', 'info');
+                }
+            );
+        }
+
+        // ==================== QUIZ ENGINE ====================
+        function startSectionQuiz(sectionId) {
+            const sec = SECTIONS.find(s => s.id === sectionId);
+            if (!sec) return;
+
+            if (!pdfDocs[sec.fileId]) {
+                showToast(`يرجى رفع الملف ${sec.fileId === 1 ? 'الأول (الأقسام 1-128)' : 'الثاني (الأقسام 129-172)'} أولاً`, 'warning');
+                switchTab('upload');
+                return;
+            }
+
+            const questions = [];
+            for (let p = sec.startPage + 1; p <= sec.endPage; p++) {
+                if (p <= pdfDocs[sec.fileId].numPages) {
+                    questions.push({
+                        id: `${sec.fileId}_${p}`,
+                        fileId: sec.fileId,
+                        sectionId: sec.id,
+                        sectionName: sec.name,
+                        pageNum: p
+                    });
+                }
+            }
+
+            if (questions.length === 0) {
+                showToast('لم يتم العثور على صفحات أسئلة لهذا القسم في الملف المرفوع.', 'error');
+                return;
+            }
+
+            quizState = {
+                mode: 'section',
+                section: sec,
+                questions,
+                currentIndex: 0,
+                answers: {},
+                sessionMistakes: []
+            };
+
+            openQuizView();
+        }
+
+        function startMistakesQuiz() {
+            const selectedSec = document.getElementById('mistakes-section-filter').value;
+            const filtered = Object.values(mistakesBank).filter(m => selectedSec === 'all' || String(m.sectionId) === String(selectedSec));
+
+            if (filtered.length === 0) return;
+
+            // Check if required PDFs are loaded
+            const missingFiles = new Set();
+            filtered.forEach(m => {
+                if (!pdfDocs[m.fileId]) missingFiles.add(m.fileId);
+            });
+
+            if (missingFiles.size > 0) {
+                const fileNames = Array.from(missingFiles).map(id => id === 1 ? 'الأول' : 'الثاني').join(' و ');
+                showToast(`يرجى رفع الملف ${fileNames} لمراجعة هذه الأسئلة`, 'warning');
+                switchTab('upload');
+                return;
+            }
+
+            quizState = {
+                mode: 'mistakes',
+                section: { id: 'mistakes', name: 'اختبار أسئلة الأغلاط' },
+                questions: filtered.map(m => ({ ...m })),
+                currentIndex: 0,
+                answers: {},
+                sessionMistakes: []
+            };
+
+            openQuizView();
+        }
+
+        function startSingleMistakeQuiz(mistakeId) {
+            const m = mistakesBank[mistakeId];
+            if (!m) return;
+            if (!pdfDocs[m.fileId]) {
+                showToast(`يرجى رفع الملف ${m.fileId === 1 ? 'الأول' : 'الثاني'} أولاً`, 'warning');
+                switchTab('upload');
+                return;
+            }
+
+            quizState = {
+                mode: 'mistakes',
+                section: { id: 'mistakes', name: 'اختبار شامل لجميع الأغلاط' },
+                questions: filtered.map(m => ({ ...m })),
+                currentIndex: 0,
+                answers: {},
+                sessionMistakes: []
+            };
+
+            openQuizView();
+        }
+
+        function openQuizView() {
+            document.getElementById('quiz-summary-container').classList.add('hidden');
+            document.getElementById('quiz-question-container').classList.remove('hidden');
+            document.getElementById('question-navigator-wrapper').classList.remove('hidden');
+            switchTab('quiz');
+            renderCurrentQuestion();
+        }
+
+        function exitQuiz() {
+            switchTab(quizState.mode === 'mistakes' ? 'mistakes' : 'sections');
+        }
+
+        function jumpToQuestion(index) {
+            if (index < 0 || index >= quizState.questions.length) return;
+            if (index === quizState.currentIndex) return;
+            quizState.currentIndex = index;
+            renderCurrentQuestion();
+        }
+
+        function renderQuestionNavigator() {
+            const navEl = document.getElementById('question-navigator');
+            if (!navEl) return;
+
+            navEl.innerHTML = quizState.questions.map((q, idx) => {
+                const ans = quizState.answers[idx];
+                const isCurrent = idx === quizState.currentIndex;
+
+                let stateClasses = 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200';
+                if (ans) {
+                    if (ans.isCorrect === true) {
+                        stateClasses = 'bg-emerald-500 text-white border-emerald-600 hover:bg-emerald-600';
+                    } else if (ans.isCorrect === false) {
+                        stateClasses = 'bg-rose-500 text-white border-rose-600 hover:bg-rose-600';
+                    } else {
+                        stateClasses = 'bg-amber-400 text-slate-900 border-amber-500 hover:bg-amber-500';
+                    }
+                }
+
+                const currentRing = isCurrent
+                    ? 'ring-2 ring-indigo-600 ring-offset-2 scale-105 font-black ' + (!ans ? 'bg-indigo-600 text-white border-indigo-700 hover:bg-indigo-700' : '')
+                    : '';
+
+                return `
+                    <button
+                        onclick="jumpToQuestion(${idx})"
+                        class="w-9 h-9 rounded-xl border text-xs font-bold transition flex items-center justify-center shrink-0 ${stateClasses} ${currentRing}"
+                        title="الانتقال إلى سؤال ${idx + 1}"
+                    >
+                        ${idx + 1}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        async function renderCurrentQuestion() {
+            const q = quizState.questions[quizState.currentIndex];
+            const total = quizState.questions.length;
+            const idx = quizState.currentIndex;
+
+            // Update Header & Progress
+            document.getElementById('quiz-title').textContent = quizState.mode === 'section'
+                ? `قسم ${q.sectionId}: ${q.sectionName}`
+                : `بنك الأغلاط — قسم ${q.sectionName}`;
+            document.getElementById('quiz-subtitle').textContent = `سؤال ${idx + 1} من ${total} • صفحة ${q.pageNum}`;
+            document.getElementById('quiz-progress-bar').style.width = `${((idx + 1) / total) * 100}%`;
+
+            updateQuizScoreCounters();
+            renderQuestionNavigator();
+
+            // Navigation buttons state
+            document.getElementById('prev-q-btn').disabled = idx === 0;
+            document.getElementById('next-q-btn').textContent = idx === total - 1 ? 'إنهاء الاختبار وعرض النتيجة' : 'السؤال التالي';
+
+            // Reset UI for this question
+            const mask = document.getElementById('answer-mask');
+            const feedbackBox = document.getElementById('feedback-box');
+            const manualBox = document.getElementById('manual-verify-box');
+            const choiceBtns = document.querySelectorAll('.choice-btn');
+
+            feedbackBox.classList.add('hidden');
+            manualBox.classList.add('hidden');
+            choiceBtns.forEach(btn => {
+                btn.disabled = false;
+                btn.className = 'choice-btn py-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-indigo-500 hover:bg-indigo-50 text-slate-800 font-extrabold text-2xl transition shadow-sm active:scale-95';
+            });
+
+            const existingAns = quizState.answers[idx];
+            if (existingAns) {
+                mask.classList.add('revealed');
+                applyAnsweredUI(existingAns);
+            } else {
+                mask.classList.remove('revealed');
+            }
+
+            // Render PDF Page
+            const loader = document.getElementById('canvas-loader');
+            loader.classList.remove('hidden');
+
+            try {
+                const pdf = pdfDocs[q.fileId];
+                const page = await pdf.getPage(q.pageNum);
+
+                // Auto-detect answer in bottom-left corner if not already cached on q
+                if (q.detectedAnswer === undefined) {
+                    q.detectedAnswer = await detectAnswerFromPage(page);
+                }
+
+                // Render to high-DPI canvas
+                const canvas = document.getElementById('pdf-canvas');
+                const ctx = canvas.getContext('2d');
+                const containerWidth = Math.min(window.innerWidth - 48, 860);
+                const unscaledViewport = page.getViewport({ scale: 1 });
+                const scale = Math.min(2.2, (containerWidth / unscaledViewport.width) * (window.devicePixelRatio || 1.5));
+                const viewport = page.getViewport({ scale });
+
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                canvas.style.width = `${Math.min(containerWidth, unscaledViewport.width * 1.4)}px`;
+                canvas.style.height = 'auto';
+
+                if (renderTask) {
+                    try { await renderTask.cancel(); } catch (e) {}
+                }
+                renderTask = page.render({ canvasContext: ctx, viewport });
+                await renderTask.promise;
+            } catch (err) {
+                if (err?.name !== 'RenderingCancelledException') {
+                    console.error('Render error:', err);
+                    showToast('حدث خطأ أثناء عرض الصفحة', 'error');
+                }
+            } finally {
+                loader.classList.add('hidden');
+            }
+        }
+
+        // ==================== AUTO-DETECT OFFICIAL ANSWER ====================
+        async function detectAnswerFromPage(page) {
+            try {
+                const viewport = page.getViewport({ scale: 1 });
+                const textContent = await page.getTextContent();
+                const validLetters = { 'أ': 'أ', 'ا': 'أ', 'إ': 'أ', 'ب': 'ب', 'ج': 'ج', 'د': 'د' };
+
+                // Look for isolated Arabic choice letter in bottom-left corner
+                // PDF coordinates: origin (0,0) is bottom-left.
+                const candidates = [];
+                for (const item of textContent.items) {
+                    const str = (item.str || '').trim();
+                    if (!str || str.length > 2) continue;
+                    const normalized = validLetters[str];
+                    if (!normalized) continue;
+
+                    const x = item.transform[4];
+                    const y = item.transform[5];
+
+                    if (x < viewport.width * 0.25 && y < viewport.height * 0.25) {
+                        candidates.push({ letter: normalized, x, y });
+                    }
+                }
+
+                if (candidates.length > 0) {
+                    // Pick the one closest to the bottom-left corner (smallest x + y)
+                    candidates.sort((a, b) => (a.x + a.y) - (b.x + b.y));
+                    return candidates[0].letter;
+                }
+                return null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // ==================== ANSWER HANDLING ====================
+        function revealMaskOnly() {
+            document.getElementById('answer-mask').classList.add('revealed');
+        }
+
+        function selectAnswer(choice) {
+            const idx = quizState.currentIndex;
+            const q = quizState.questions[idx];
+
+            // Immediately reveal the official answer on the PDF
+            document.getElementById('answer-mask').classList.add('revealed');
+
+            if (q.detectedAnswer) {
+                const isCorrect = choice === q.detectedAnswer;
+                const ansObj = { choice, detectedAnswer: q.detectedAnswer, isCorrect };
+                quizState.answers[idx] = ansObj;
+                processGradeSideEffects(q, isCorrect);
+                applyAnsweredUI(ansObj);
+            } else {
+                // Scanned page without readable text layer -> ask user to verify against revealed corner
+                quizState.answers[idx] = { choice, detectedAnswer: null, isCorrect: null };
+                document.querySelectorAll('.choice-btn').forEach(btn => {
+                    btn.disabled = true;
+                    if (btn.dataset.choice === choice) {
+                        btn.className = 'choice-btn py-4 rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-extrabold text-2xl shadow-sm';
+                    }
+                });
+                document.getElementById('manual-user-choice').textContent = choice;
+                document.getElementById('manual-verify-box').classList.remove('hidden');
+            }
+            updateQuizScoreCounters();
+            renderQuestionNavigator();
+        }
+
+        function recordManualGrade(isCorrect) {
+            const idx = quizState.currentIndex;
+            const q = quizState.questions[idx];
+            const ansObj = quizState.answers[idx];
+            if (!ansObj) return;
+
+            ansObj.isCorrect = isCorrect;
+            document.getElementById('manual-verify-box').classList.add('hidden');
+            processGradeSideEffects(q, isCorrect);
+            applyAnsweredUI(ansObj);
+            updateQuizScoreCounters();
+            renderQuestionNavigator();
+        }
+
+        function toggleManualOverride() {
+            const idx = quizState.currentIndex;
+            const q = quizState.questions[idx];
+            const ansObj = quizState.answers[idx];
+            if (!ansObj) return;
+
+            ansObj.isCorrect = !ansObj.isCorrect;
+            processGradeSideEffects(q, ansObj.isCorrect, true);
+            applyAnsweredUI(ansObj);
+            updateQuizScoreCounters();
+            renderQuestionNavigator();
+            showToast('تم تحديث نتيجة السؤال', 'info');
+        }
+
+        function processGradeSideEffects(q, isCorrect, isOverride = false) {
+            const autoRemove = document.getElementById('auto-remove-mastered')?.checked ?? true;
+
+            if (!isCorrect) {
+                // Add or increment in mistakesBank
+                if (!mistakesBank[q.id]) {
+                    mistakesBank[q.id] = {
+                        id: q.id,
+                        fileId: q.fileId,
+                        sectionId: q.sectionId,
+                        sectionName: q.sectionName,
+                        pageNum: q.pageNum,
+                        wrongCount: 1,
+                        lastWrongAt: Date.now()
+                    };
+                } else if (!isOverride) {
+                    mistakesBank[q.id].wrongCount += 1;
+                    mistakesBank[q.id].lastWrongAt = Date.now();
+                }
+            } else {
+                // If in mistakes mode and auto-remove is enabled, remove from bank
+                if (quizState.mode === 'mistakes' && autoRemove && mistakesBank[q.id]) {
+                    delete mistakesBank[q.id];
+                    showToast('تم إتقان السؤال وحذفه من بنك الأغلاط ✅', 'success');
+                }
+            }
+            savePersistedData();
+        }
+
+        function applyAnsweredUI(ansObj) {
+            const choiceBtns = document.querySelectorAll('.choice-btn');
+            choiceBtns.forEach(btn => {
+                btn.disabled = true;
+                const c = btn.dataset.choice;
+                if (c === ansObj.choice) {
+                    if (ansObj.isCorrect === true) {
+                        btn.className = 'choice-btn py-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-700 font-extrabold text-2xl shadow-sm';
+                    } else if (ansObj.isCorrect === false) {
+                        btn.className = 'choice-btn py-4 rounded-2xl border-2 border-rose-500 bg-rose-50 text-rose-700 font-extrabold text-2xl shadow-sm';
+                    }
+                } else if (ansObj.detectedAnswer && c === ansObj.detectedAnswer && ansObj.isCorrect === false) {
+                    btn.className = 'choice-btn py-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50/60 text-emerald-700 font-extrabold text-2xl';
+                }
+            });
+
+            if (ansObj.isCorrect === null) {
+                document.getElementById('manual-user-choice').textContent = ansObj.choice;
+                document.getElementById('manual-verify-box').classList.remove('hidden');
+                return;
+            }
+
+            const feedbackBox = document.getElementById('feedback-box');
+            const icon = document.getElementById('feedback-icon');
+            const title = document.getElementById('feedback-title');
+            const desc = document.getElementById('feedback-desc');
+
+            feedbackBox.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'border-emerald-200', 'bg-rose-50', 'text-rose-800', 'border-rose-200');
+            feedbackBox.classList.add('border');
+
+            if (ansObj.isCorrect) {
+                feedbackBox.classList.add('bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+                icon.textContent = '✅';
+                title.textContent = 'إجابة صحيحة! أحسنت';
+                desc.textContent = ansObj.detectedAnswer ? `الإجابة الرسمية في الملف هي (${ansObj.detectedAnswer}).` : 'تم تسجيل الإجابة كصحيحة.';
+            } else {
+                feedbackBox.classList.add('bg-rose-50', 'text-rose-800', 'border-rose-200');
+                icon.textContent = '❌';
+                title.textContent = 'إجابة خاطئة — تمت إضافتها لبنك الأغلاط';
+                desc.textContent = ansObj.detectedAnswer ? `الإجابة الرسمية في الملف هي (${ansObj.detectedAnswer}). راجعها في الزاوية اليسرى.` : 'تم حفظ السؤال في بنك الأغلاط لمراجعته لاحقاً.';
+            }
+        }
+
+        function updateQuizScoreCounters() {
+            let correct = 0;
+            let wrong = 0;
+            Object.values(quizState.answers).forEach(a => {
+                if (a.isCorrect === true) correct++;
+                if (a.isCorrect === false) wrong++;
+            });
+            document.getElementById('quiz-correct-count').textContent = correct;
+            document.getElementById('quiz-wrong-count').textContent = wrong;
+        }
+
+        function prevQuestion() {
+            if (quizState.currentIndex > 0) {
+                quizState.currentIndex--;
+                renderCurrentQuestion();
+            }
+        }
+
+        function nextQuestion() {
+            if (quizState.currentIndex < quizState.questions.length - 1) {
+                quizState.currentIndex++;
+                renderCurrentQuestion();
+            } else {
+                finishQuiz();
+            }
+        }
+
+        function finishQuiz() {
+            const total = quizState.questions.length;
+            let correct = 0;
+            let wrong = 0;
+            quizState.sessionMistakes = [];
+
+            quizState.questions.forEach((q, idx) => {
+                const a = quizState.answers[idx];
+                if (a?.isCorrect === true) correct++;
+                else if (a?.isCorrect === false) {
+                    wrong++;
+                    quizState.sessionMistakes.push(q);
+                }
+            });
+
+            const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+            // Save section progress
+            if (quizState.mode === 'section' && quizState.section) {
+                const secId = quizState.section.id;
+                const prev = sectionProgress[secId];
+                sectionProgress[secId] = {
+                    completed: true,
+                    bestScore: prev ? Math.max(prev.bestScore, correct) : correct,
+                    totalQuestions: total,
+                    lastMistakes: wrong,
+                    lastAttemptAt: Date.now()
+                };
+                savePersistedData();
+            }
+
+            // Show summary
+            document.getElementById('quiz-question-container').classList.add('hidden');
+            document.getElementById('question-navigator-wrapper').classList.add('hidden');
+            document.getElementById('quiz-summary-container').classList.remove('hidden');
+
+            document.getElementById('summary-section-name').textContent = quizState.mode === 'section'
+                ? `قسم ${quizState.section.id}: ${quizState.section.name}`
+                : 'نتيجة مراجعة أسئلة الأغلاط';
+            document.getElementById('summary-percent').textContent = `${pct}%`;
+            document.getElementById('summary-correct').textContent = correct;
+            document.getElementById('summary-wrong').textContent = wrong;
+
+            const reviewBtn = document.getElementById('summary-review-mistakes-btn');
+            if (quizState.sessionMistakes.length > 0) {
+                reviewBtn.classList.remove('hidden');
+            } else {
+                reviewBtn.classList.add('hidden');
+            }
+        }
+
+        function reviewCurrentSessionMistakes() {
+            if (quizState.sessionMistakes.length === 0) return;
+            quizState = {
+                mode: 'mistakes',
+                section: { id: 'mistakes', name: `مراجعة أغلاط ${quizState.section.name}` },
+                questions: [...quizState.sessionMistakes],
+                currentIndex: 0,
+                answers: {},
+                sessionMistakes: []
+            };
+            openQuizView();
+        }
+
+        function restartCurrentQuiz() {
+            quizState.currentIndex = 0;
+            quizState.answers = {};
+            quizState.sessionMistakes = [];
+            document.getElementById('quiz-summary-container').classList.add('hidden');
+            document.getElementById('quiz-question-container').classList.remove('hidden');
+            document.getElementById('question-navigator-wrapper').classList.remove('hidden');
+            renderCurrentQuestion();
+        }
+
+        // Keyboard shortcuts for quick navigation (RTL: Right = Previous, Left = Next)
+        document.addEventListener('keydown', (e) => {
+            if (currentTab !== 'quiz') return;
+            const summaryHidden = document.getElementById('quiz-summary-container').classList.contains('hidden');
+            if (!summaryHidden) return;
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+            if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                nextQuestion();
+            } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                prevQuestion();
+            }
+        });
+
+        // Start app
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
